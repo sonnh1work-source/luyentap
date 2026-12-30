@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src https://generativelanguage.googleapis.com;img-src data:">
-<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';connect-src https://generativelanguage.googleapis.com;frame-src https://www.youtube-nocookie.com;img-src data:">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Luyện tập">
 <title>Luyện tập</title>
@@ -19,41 +19,30 @@ input[type=checkbox]{width:22px;height:22px;vertical-align:middle;margin-right:8
 .msg,.out{background:var(--card);border-radius:12px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .me{margin-left:40px;border-right:4px solid var(--flag)}.ai{margin-right:40px;border-left:4px solid var(--sign)}
 .out:empty{display:none}small{opacity:.75}
+.tabs{display:flex;gap:4px}.tabs button.on{background:var(--sign);color:#fff}.pane{display:none}.pane.on{display:block}iframe{width:100%;aspect-ratio:16/9;border:0}dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:14px;width:90%;max-height:80vh}svg{width:100%}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;background:var(--card);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
 nav button{border:0}a{color:inherit;display:block;margin:6px 0}a:not([href]){display:none}.back{width:auto}.row{text-align:left;padding:18px;font-size:18px}label.msg{display:block}
 nav button.on{background:var(--sign);color:#fff}
 </style></head><body>
 <header>Luyện tập <small>770 → 900</small></header>
 <main>
-<section id="listen"><button class="back">‹ Hôm nay</button><h2>Listening</h2><label class="msg"><input type="checkbox" id="done0">Đã hoàn thành / Done</label><input id="url0" type="url" placeholder="Dán link của bạn (https://…)"><a id="open0" target="_blank" rel="noopener noreferrer">Mở link / Open</a><h2>Gợi ý YouTube</h2><input id="q0" placeholder="Chủ đề bạn thích / Topic"><button id="sug0" class="main">AI gợi ý / Suggest</button><div id="list0"></div></section>
-<section id="read"><button class="back">‹ Hôm nay</button><h2>Reading</h2><label class="msg"><input type="checkbox" id="done1">Đã hoàn thành / Done</label><input id="url1" type="url" placeholder="Dán link của bạn (https://…)"><a id="open1" target="_blank" rel="noopener noreferrer">Mở link / Open</a><h2>Gợi ý bài báo</h2><input id="q1" placeholder="Chủ đề bạn thích / Topic"><button id="sug1" class="main">AI gợi ý / Suggest</button><div id="list1"></div></section>
-<section id="talk"><button class="back">‹ Hôm nay</button><h2>Speaking</h2><label class="msg"><input type="checkbox" id="done2">Đã hoàn thành / Done</label>
-<select id="topic"><option>Tour: Food and markets / Ẩm thực, chợ</option><option>Tour: Coffee culture / Cà phê</option><option>Tour: Getting around / Đi lại</option><option>Tour: Daily life and family / Đời sống, gia đình</option><option>Tour: Festivals / Lễ hội</option><option>Tour: History and places / Lịch sử, địa điểm</option><option>Personal: About me / Về bản thân</option><option>Personal: Hobbies and weekends / Sở thích, cuối tuần</option><option>Personal: Work and goals / Công việc, mục tiêu</option><option>Personal: Travel memories / Kỷ niệm du lịch</option><option>Personal: Health and habits / Sức khoẻ, thói quen</option></select>
-<button id="start">Bắt đầu / Start</button>
-<div id="chat"></div>
-<button id="mic" class="main">🎤 Bấm để nói / Tap to talk</button>
-<small id="time">Thời gian nói hôm nay: 0:00</small>
-</section>
-<section id="toeic">
-<h2>Đánh giá Study4 / Score review</h2>
-<input type="file" id="img" accept="image/*"><small>Che tên và email trước khi chọn ảnh.</small>
-<div class="out" id="rateOut"></div>
-<h2>Email</h2>
-<button id="task">Đề khác / New task</button><div class="out" id="taskOut"></div>
-<textarea id="essay" rows="7" placeholder="Write here…"></textarea>
-<button id="grade" class="main">Chấm bài / Check</button><div class="out" id="gradeOut"></div>
-<h2>Text message</h2><select id="smsTopic"></select><button id="smsNew">Đoạn chat mới / New chat</button><div id="sms"></div><textarea id="smsText" rows="2" placeholder="Type a message…"></textarea><button id="send" class="main">Gửi / Send</button>
+<section id="listen"><button class="back">‹ Hôm nay</button><h2>Listening</h2><input id="url0" type="url" placeholder="Dán link YouTube"><div id="video"></div><button id="make0" class="main">Tạo câu hỏi / Quiz me</button><div id="quiz0"></div></section>
+<section id="read"><button class="back">‹ Hôm nay</button><h2>Reading</h2><input id="url1" type="url" placeholder="Link bài viết (trang công khai)"><button id="rewrite">AI viết lại bản B1–B2</button><textarea id="text1" rows="10" placeholder="Hoặc dán bài đọc vào đây"></textarea><button id="make1" class="main">Tạo câu hỏi / Quiz me</button><div id="quiz1"></div></section>
+<section id="talk"><button class="back">‹ Hôm nay</button><h2>Speaking</h2><select id="topic" hidden><option>Tour: Food and markets / Ẩm thực, chợ</option><option>Tour: Coffee culture / Cà phê</option><option>Tour: Getting around / Đi lại</option><option>Tour: Daily life and family / Đời sống, gia đình</option><option>Tour: Festivals / Lễ hội</option><option>Tour: History and places / Lịch sử, địa điểm</option><option>Personal: About me / Về bản thân</option><option>Personal: Hobbies and weekends / Sở thích, cuối tuần</option><option>Personal: Work and goals / Công việc, mục tiêu</option><option>Personal: Travel memories / Kỷ niệm du lịch</option><option>Personal: Health and habits / Sức khoẻ, thói quen</option></select><button id="mic" class="main">🎤 Bắt đầu nói / Start talking</button><div id="state" class="out"></div><div id="chat"></div><small id="time"></small></section>
+<section id="toeic"><div class="tabs"><button data-g="t" data-p="p1">Study4</button><button data-g="t" data-p="p2">Email</button><button data-g="t" data-p="p3">Text message</button></div>
+<div class="pane t" id="p1"><a href="https://study4.com/" target="_blank" rel="noopener noreferrer">Mở Study4 ↗</a><input type="file" id="img" accept="image/*"><textarea id="paste" rows="5" placeholder="Hoặc dán chữ từ trang kết quả"></textarea><button id="rate" class="main">Đánh giá / Review</button><div class="out" id="rateOut"></div><div id="rateMore"></div></div>
+<div class="pane t" id="p2"><button id="task">Đề khác / New task</button><div class="out" id="taskOut"></div><textarea id="essay" rows="8" placeholder="Write here…"></textarea><button id="grade" class="main">Chấm bài / Check</button><div class="out" id="gradeOut"></div></div>
+<div class="pane t" id="p3"><select id="smsTopic"></select><button id="smsNew">Đoạn chat mới / New chat</button><div id="sms"></div><textarea id="smsText" rows="2" placeholder="Type a message…"></textarea><button id="send" class="main">Gửi / Send</button></div>
 </section>
 <section id="day">
 <h2>Hôm nay / Today</h2><div id="tasks"></div><small id="streak"></small>
 </section>
-<section id="set">
-<h2>Cài đặt / Settings</h2>
-<input id="key" type="password" placeholder="Gemini API key" autocomplete="off">
-<input id="model" placeholder="Model">
-<button id="save" class="main">Lưu / Save</button>
-<button id="wipe">Xoá toàn bộ dữ liệu app / Erase all</button><div class="out" id="setOut"></div>
+<section id="set"><div class="tabs"><button data-g="s" data-p="api">API key</button><button data-g="s" data-p="prog">Tiến độ</button><button data-g="s" data-p="voc">Từ mới</button><button data-g="s" data-p="gram">Grammar</button></div>
+<div class="pane s" id="api"><input id="key" type="password" placeholder="Gemini API key" autocomplete="off"><input id="model" placeholder="Model"><button id="save" class="main">Lưu / Save</button><button id="wipe">Xoá toàn bộ dữ liệu app / Erase all</button><div class="out" id="setOut"></div></div>
+<div class="pane s" id="prog"><div id="chart"></div><button id="evalBtn" class="main">Đánh giá hôm nay</button><div class="out" id="evalOut"></div><textarea id="about" rows="4" placeholder="Thông tin thêm cho AI: điểm Listening/Reading, điểm yếu, ngày thi…"></textarea><div id="hist"></div></div>
+<div class="pane s" id="voc"></div><div class="pane s" id="gram"></div></div>
 </section>
+<dialog id="pop"></dialog>
 </main>
 <nav><button data-t="day">Hôm nay</button><button data-t="toeic">TOEIC</button><button data-t="set">Cài đặt</button></nav>
 <script>
@@ -65,10 +54,10 @@ function show(t){document.querySelectorAll('section,nav button').forEach(e=>e.cl
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>show('day'));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 
-async function ai(contents,system,json){
+async function ai(contents,system,json,tools){
   const key=get('key','');if(!key)throw Error('Chưa có API key. Vào Cài đặt.');
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(get('model','gemini-3.5-flash-lite'))+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:json?{responseMimeType:'application/json'}:{}})});
+    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,tools,generationConfig:json?{responseMimeType:'application/json'}:{}})});
   const d=await r.json();
   if(!r.ok)throw Error(r.status===429?'Hết lượt miễn phí, thử lại sau.':d.error?.message||'Lỗi '+r.status);
   const t=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');
@@ -78,89 +67,117 @@ async function run(btn,out,fn){btn.disabled=true;out.textContent='Đang xử lý
 const one=parts=>[{role:'user',parts}];
 const COACH='You coach a Vietnamese learner (TOEIC 770, target 900). Reply bilingually: English then Vietnamese. Plain text, concise.';
 
-let history=[];
-function bubble(cls,text,box=$('chat')){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;box.append(d);d.scrollIntoView({block:'nearest'});return d}
-function say(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}
-function rule(){const tour=$('topic').value.startsWith('Tour');
- return 'Role-play spoken English practice. Topic: '+$('topic').value+'. '+(tour?'You are a tourist; the learner is the tour guide. Use B1 words and short simple sentences.':'You are a friendly friend asking about the learner\'s personal life.')+' Return JSON {"you":"exact transcript of the learner audio, empty if none","reply":"your English reply ending with a question","vi":"Vietnamese translation","tip":"one short correction in Vietnamese and English, or empty"}'}
-async function turn(part){
-  const wait=bubble('ai','…');$('mic').disabled=$('start').disabled=true;
-  try{
-    const user={role:'user',parts:[part]};
-    const j=JSON.parse(await ai([...history.slice(-8),user],rule(),true));
-    if(j.you)wait.before(bubble('me',j.you));
-    history.push({role:'user',parts:[{text:j.you||part.text||'(audio)'}]},{role:'model',parts:[{text:j.reply}]});
-    wait.textContent=j.reply+'\n'+j.vi+(j.tip?'\n💡 '+j.tip:'');
-    const again=document.createElement('button');again.textContent='🔊 Nghe / Play';again.onclick=()=>say(j.reply);wait.append(again);
-    say(j.reply);
-  }catch(e){wait.textContent=e.message}
-  $('mic').disabled=$('start').disabled=false;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+function log(skill,score,note){const l=get('log',[]);l.push({d:dayKey(),s:skill,score:Math.max(0,Math.min(100,+score||0)),note});put('log',l.slice(-500))}
+function mark(i){const d=get(dayKey(),{});d[i]=true;put(dayKey(),d);tasks()}
+function popup(title,...nodes){const p=$('pop'),x=el('button','Đóng / Close');x.onclick=()=>p.close();p.textContent='';p.append(el('h2',title),...nodes,x);p.showModal()}
+function wordList(words){return (words||[]).map(w=>{const l=el('label',null,'msg'),c=el('input');c.type='checkbox';c.checked=get('words',[]).some(v=>v.word===w.word);
+  c.onchange=()=>{const v=get('words',[]).filter(x=>x.word!==w.word);if(c.checked)v.push(w);put('words',v)};l.append(c,w.word+' — '+w.vi+'\n'+w.example);return l})}
+const QUIZ='Make 6 multiple-choice comprehension questions in English about this material, and list 6 useful new words. Return JSON {"questions":[{"q":"","options":["","","",""],"answer":0}],"words":[{"word":"","vi":"Vietnamese meaning","example":"full English sentence"}]}';
+async function quiz(i,btn,material){
+  const box=$('quiz'+i);btn.disabled=true;box.textContent='Đang tạo câu hỏi…';
+  try{const j=JSON.parse(await ai(one([material(),{text:QUIZ}]),COACH,true));box.textContent='';
+    j.questions.forEach((q,n)=>{const d=el('div',(n+1)+'. '+q.q,'msg');q.options.forEach((o,k)=>{const l=el('label'),r=el('input');r.type='radio';r.name='q'+i+'-'+n;r.value=k;r.style.marginRight='8px';l.style.display='block';l.append(r,o);d.append(l)});box.append(d)});
+    const done=el('button','Done','main'),out=el('div',null,'out');box.append(done,out);
+    done.onclick=async()=>{
+      const picks=j.questions.map((q,n)=>box.querySelector('[name="q'+i+'-'+n+'"]:checked'));
+      if(picks.some(p=>!p)){out.textContent='Hãy trả lời hết các câu.';return}
+      done.disabled=true;let right=0;
+      const review=j.questions.map((q,n)=>{const ok=+picks[n].value===+q.answer;if(ok)right++;return (n+1)+(ok?' ✅ ':' ❌ Đáp án: '+q.options[q.answer]+' — ')+q.q}).join('\n');
+      const score=Math.round(right/j.questions.length*100),head=right+'/'+j.questions.length+'\n'+review;
+      log('LR'[i],score,(i?'Reading':'Listening')+': '+right+'/'+j.questions.length+' · '+j.words.map(w=>w.word).join(', '));mark(i);
+      const next=el('button','Next: Từ mới','main');next.onclick=()=>popup('Từ mới / New words',...wordList(j.words));out.after(next);
+      out.textContent=head+'\nĐang nhận xét…';
+      try{out.textContent=head+'\n\n'+await ai(one([{text:'Assess my comprehension from these results and give one tip:\n'+head}]),COACH)}catch(e){out.textContent=head+'\n'+e.message}
+    };
+  }catch(e){box.textContent=e.message}
+  btn.disabled=false;
 }
-const unlock=()=>speechSynthesis.speak(new SpeechSynthesisUtterance(''));
-$('start').onclick=()=>{unlock();history=[];$('chat').textContent='';turn({text:'Start the conversation.'})};
-$('topic').onchange=()=>{history=[];$('chat').textContent=''};
+const ytId=()=>$('url0').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)?.[1];
+function video(){const id=ytId();$('video').textContent='';if(!id)return;const f=el('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='encrypted-media';f.allowFullscreen=true;$('video').append(f)}
+['url0','url1'].forEach(k=>{$(k).value=get(k,'');$(k).oninput=()=>{put(k,$(k).value);if(k==='url0'){$('quiz0').textContent='';video()}}});video();
+$('make0').onclick=()=>quiz(0,$('make0'),()=>{const id=ytId();if(!id)throw Error('Hãy dán link YouTube.');return{fileData:{fileUri:'https://www.youtube.com/watch?v='+id}}});
+$('rewrite').onclick=async()=>{const b=$('rewrite');if(!/^https:\/\//.test($('url1').value))return;b.disabled=true;$('text1').value='Đang đọc trang…';
+  try{$('text1').value=await ai(one([{text:'Read '+$('url1').value+' and retell it in your own words as a B1-B2 English article of about 300 words. If you cannot open the page, say only that.'}]),'Plain text.',false,[{urlContext:{}}])}catch(e){$('text1').value=e.message}b.disabled=false};
+$('make1').onclick=()=>quiz(1,$('make1'),()=>{const t=$('text1').value.trim();if(t.length<200)throw Error('Bài đọc quá ngắn.');return{text:t}});
 
-let rec,stopT,began;
+let history=[];
+function bubble(cls,text,box=$('chat')){const d=el('div',text,'msg '+cls);box.append(d);d.scrollIntoView({block:'nearest'});return d}
+function say(t,then){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;let done=false;const end=()=>{if(!done){done=true;then?.()}};u.onend=u.onerror=end;speechSynthesis.speak(u);setTimeout(end,3000+t.length*110)}
+const rule=()=>'Spoken English conversation practice with a Vietnamese learner (TOEIC 770, target 900). Change topic naturally every 2-3 exchanges: guiding tourists, personal life, work, hobbies, travel, current daily situations. Use clear B1-B2 English. Learner self-feedback to adapt to: '+get('pref','none')+'. Return JSON {"you":"exact transcript of the audio, empty if none","reply":"short English reply ending with a question","vi":"Vietnamese translation","tip":"one short correction in Vietnamese and English, or empty"}';
 function wav(buf){const s=buf.getChannelData(0),v=new DataView(new ArrayBuffer(44+s.length*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+s.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,s.length*2,true);
  s.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Uint8Array(v.buffer)}
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)});
-function spoken(sec){const k='sec-'+dayKey(),t=get(k,0)+sec;put(k,t);$('time').textContent='Thời gian nói hôm nay: '+Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0');if(t>=900){const d=get(dayKey(),{});d[2]=true;put(dayKey(),d);tasks()}}
+function spoken(sec){const k='sec-'+dayKey(),t=get(k,0)+sec;put(k,t);$('time').textContent='Thời gian bạn nói hôm nay: '+Math.floor(t/60)+' phút';if(t>=900&&!get(dayKey(),{})[2])mark(2)}
+let live=null;
+async function turn(s,part){
+  const wait=bubble('ai','…');$('state').textContent='AI đang trả lời…';
+  try{const user={role:'user',parts:[part]},j=JSON.parse(await ai([...history.slice(-10),user],rule(),true));
+    if(live!==s){wait.remove();return}
+    if(j.you)wait.before(bubble('me',j.you));
+    history.push({role:'user',parts:[{text:j.you||part.text||'(unclear)'}]},{role:'model',parts:[{text:j.reply}]});
+    wait.textContent=j.reply+'\n'+j.vi+(j.tip?'\n💡 '+j.tip:'');
+    say(j.reply,()=>live===s&&listen(s));
+  }catch(e){wait.textContent=e.message;if(live===s)finish()}
+}
+function listen(s){
+  $('state').textContent='🎙 Đang nghe bạn nói…';
+  const chunks=[],r=new MediaRecorder(s.stream),data=new Float32Array(s.an.fftSize),start=Date.now();let first=0,last=0;
+  s.rec=r;r.ondataavailable=e=>chunks.push(e.data);
+  const timer=setInterval(()=>{s.an.getFloatTimeDomainData(data);const loud=Math.sqrt(data.reduce((a,x)=>a+x*x,0)/data.length),now=Date.now();
+    if(loud>.02){first=first||now;last=now}
+    if((last&&now-last>1800)||now-start>60000)r.stop()},100);
+  r.onstop=async()=>{clearInterval(timer);if(live!==s)return;
+    if(!first){finish();return}
+    try{const a=await s.ctx.decodeAudioData(await new Blob(chunks).arrayBuffer()),off=new OfflineAudioContext(1,Math.ceil(a.duration*16000),16000),src=off.createBufferSource();src.buffer=a;src.connect(off.destination);src.start();
+      const audio=await b64(new Blob([wav(await off.startRendering())]));spoken((last-first)/1000);turn(s,{inlineData:{mimeType:'audio/wav',data:audio}})}
+    catch(e){bubble('ai','Lỗi âm thanh: '+e.message);finish()}};
+  r.start();
+}
+function finish(){
+  const s=live;if(!s)return;live=null;speechSynthesis.cancel();if(s.rec?.state==='recording')s.rec.stop();s.stream.getTracks().forEach(t=>t.stop());s.ctx.close();
+  $('mic').textContent='🎤 Bắt đầu nói / Start talking';$('state').textContent='';
+  const said=history.filter((m,i)=>i>1&&m.role==='user').map(m=>m.parts[0].text);if(!said.length)return;
+  const sel=el('select'),note=el('textarea'),ok=el('button','Gửi đánh giá','main'),out=el('div',null,'out');
+  ['Quá khó','Hơi khó','Vừa sức','Dễ'].forEach(x=>sel.append(el('option',x)));note.placeholder='Bạn muốn điều chỉnh gì?';
+  popup('Bạn thấy bài nói thế nào?',sel,note,ok,out);
+  ok.onclick=async()=>{ok.disabled=true;put('pref',sel.value+'. '+note.value);out.textContent='Đang chấm…';
+    try{const j=JSON.parse(await ai(one([{text:'My spoken sentences:\n'+said.join('\n')+'\nSelf-rating: '+get('pref')+'. Return JSON {"score":0-100,"feedback":"bilingual, short"}'}]),COACH,true));log('S',j.score,'Speaking: '+j.feedback);out.textContent=j.score+'/100\n'+j.feedback}catch(e){out.textContent=e.message;ok.disabled=false}};
+}
 $('mic').onclick=async()=>{
-  if(rec){rec.stop();return}
-  unlock();speechSynthesis.cancel();$('mic').disabled=true;
-  try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const chunks=[],r=new MediaRecorder(stream);
-    r.ondataavailable=e=>chunks.push(e.data);
-    r.onstop=async()=>{
-      clearTimeout(stopT);rec=null;stream.getTracks().forEach(t=>t.stop());$('mic').textContent='🎤 Bấm để nói / Tap to talk';
-      try{const ctx=new (window.AudioContext||window.webkitAudioContext)();
-        const a=await ctx.decodeAudioData(await new Blob(chunks).arrayBuffer());ctx.close();
-        const off=new OfflineAudioContext(1,Math.ceil(a.duration*16000),16000),src=off.createBufferSource();src.buffer=a;src.connect(off.destination);src.start();
-        const data=await b64(new Blob([wav(await off.startRendering())]));
-        spoken((Date.now()-began)/1000);
-        turn({inlineData:{mimeType:'audio/wav',data}});
-      }catch(e){bubble('ai','Không xử lý được âm thanh: '+e.message)}
-    };
-    r.start();rec=r;began=Date.now();$('mic').textContent='⏹ Dừng và gửi / Stop and send';stopT=setTimeout(()=>r.stop(),60000);
-  }catch{bubble('ai','Không mở được micro. Kiểm tra quyền micro.')}
+  if(live){finish();return}
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));const ctx=new (window.AudioContext||window.webkitAudioContext)();$('mic').disabled=true;
+  try{await ctx.resume();const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}),an=ctx.createAnalyser();ctx.createMediaStreamSource(stream).connect(an);
+    live={ctx,stream,an};history=[];$('chat').textContent='';$('mic').textContent='⏹ Kết thúc / End';turn(live,{text:'Start the conversation.'})}
+  catch{ctx.close();$('state').textContent='Không mở được micro. Kiểm tra quyền micro.'}
   $('mic').disabled=false;
 };
 
-$('img').onchange=()=>run($('img'),$('rateOut'),async()=>{const f=$('img').files[0];if(!f)throw Error('Hãy chọn ảnh trước.');
- return ai(one([{inlineData:{mimeType:f.type,data:await b64(f)}},{text:'This is my Study4 result. Advise me: current level, what to focus on first, what to improve, and a weekly plan to reach 900. Say if anything is unreadable.'}]),COACH)});
+$('rate').onclick=async()=>{const b=$('rate'),out=$('rateOut');b.disabled=true;out.textContent='Đang xử lý…';$('rateMore').textContent='';
+  try{const f=$('img').files[0],t=$('paste').value.trim(),parts=[];if(f)parts.push({inlineData:{mimeType:f.type,data:await b64(f)}});if(t)parts.push({text:t});if(!parts.length)throw Error('Hãy chọn ảnh hoặc dán chữ.');
+    const j=JSON.parse(await ai(one([...parts,{text:'This is my Study4 result. Return JSON {"advice":"level, focus, what to improve, grammar topics to study, plan to reach 900; bilingual; say if unreadable","words":[{"word":"","vi":"","example":""}]}'}]),COACH,true));
+    out.textContent=j.advice;const n=el('button','Từ mới nên học','main');n.onclick=()=>popup('Từ mới',...wordList(j.words));$('rateMore').append(n)}
+  catch(e){out.textContent=e.message}b.disabled=false};
 $('task').onclick=()=>run($('task'),$('taskOut'),()=>ai(one([{text:'Give one new TOEIC-style email writing task.'}]),COACH));
 $('grade').onclick=()=>run($('grade'),$('gradeOut'),async()=>{if(!$('essay').value.trim())throw Error('Hãy viết bài trước.');
- return ai(one([{text:'Task: '+$('taskOut').textContent+'\nMy email:\n'+$('essay').value+'\nCheck grammar and vocabulary, explain errors, rewrite it as a fluent natural speaker would, and list useful phrases.'}]),COACH)});
-
+ const j=JSON.parse(await ai(one([{text:'Task: '+$('taskOut').textContent+'\nMy email:\n'+$('essay').value+'\nReturn JSON {"score":0-100,"feedback":"grammar and vocabulary errors, a natural rewrite, useful phrases; bilingual"}'}]),COACH,true));log('W',j.score,'Email: '+j.score+'/100');return j.score+'/100\n'+j.feedback});
 const NAMES=['Listening · 10 phút','Reading · B1–B2','Speaking · 15 phút'],PAGES=['listen','read','talk'];
 function tasks(){
   const k=dayKey(),done=get(k,{}),box=$('tasks');box.textContent='';
-  NAMES.forEach((name,i)=>{const b=document.createElement('button');b.className='row';b.textContent=(done[i]?'✅ ':'⬜ ')+name+' ›';b.onclick=()=>show(PAGES[i]);box.append(b);$('done'+i).checked=!!done[i]});
+  NAMES.forEach((name,i)=>{const b=document.createElement('button');b.className='row';b.textContent=name+' ›';b.onclick=()=>show(PAGES[i]);box.append(b)});
   let n=0;const d=new Date();if(![0,1,2].every(i=>done[i]))d.setDate(d.getDate()-1);
   while([0,1,2].every(i=>get(dayKey(d),{})[i])){n++;d.setDate(d.getDate()-1)}
   $('streak').textContent='Chuỗi ngày hoàn thành: '+n;
 }
-[0,1,2].forEach(i=>$('done'+i).onchange=e=>{const d=get(dayKey(),{});d[i]=e.target.checked;put(dayKey(),d);tasks()});
-[0,1].forEach(i=>{
-  const u=$('url'+i),link=()=>{/^https:\/\//.test(u.value)?$('open'+i).href=u.value:$('open'+i).removeAttribute('href')};
-  u.value=get('url'+i,'');link();u.onchange=()=>{put('url'+i,u.value);link()};
-  $('sug'+i).onclick=async()=>{const b=$('sug'+i),box=$('list'+i);b.disabled=true;box.textContent='Đang tìm ý…';
-    try{const list=JSON.parse(await ai(one([{text:'Suggest 4 '+(i?'B1-B2 news reading ideas (from well-known English news sites for learners or general readers)':'10-minute English listening ideas on YouTube')+'. Topic: '+($('q'+i).value||'any')+'. Return a JSON array of {"name":"channel or site name","query":"search words","why":"short reason in Vietnamese and English"}. No URLs.'}]),COACH,true));
-      box.textContent='';list.forEach(x=>{const a=document.createElement('a');a.className='msg';a.target='_blank';a.rel='noopener noreferrer';
-        a.href=(i?'https://www.google.com/search?q=':'https://www.youtube.com/results?search_query=')+encodeURIComponent(x.name+' '+x.query);a.textContent=x.name+': '+x.query+'\n'+x.why;box.append(a)})}
-    catch(e){box.textContent=e.message}b.disabled=false};
-});
-
 let sms=[],busy=false;
 $('smsTopic').innerHTML=$('topic').innerHTML;
 async function message(text){
   if(busy)return;busy=true;$('send').disabled=$('smsNew').disabled=true;
   const mine=text&&bubble('me',text,$('sms')),wait=bubble('ai','…',$('sms')),user={role:'user',parts:[{text:text||'Start the chat.'}]};
-  try{const j=JSON.parse(await ai([...sms.slice(-10),user],'Chat by text message like a real person. Topic: '+$('smsTopic').value+'. Return JSON {"reply":"short English message","vi":"Vietnamese translation","fix":"check grammar and vocabulary of the learner\'s last message: corrected natural version and short reason in English and Vietnamese; empty for the start"}',true));
+  try{const j=JSON.parse(await ai([...sms.slice(-10),user],'Chat by text message like a real person. Topic: '+$('smsTopic').value+'. Return JSON {"score":"0-100 for the learner\'s last message","reply":"short English message","vi":"Vietnamese translation","fix":"check grammar and vocabulary of the learner\'s last message: corrected natural version and short reason in English and Vietnamese; empty for the start"}',true));
     sms.push(user,{role:'model',parts:[{text:j.reply}]});
-    if(mine&&j.fix){const f=document.createElement('small');f.textContent='\n✏️ '+j.fix;mine.append(f)}
+    if(mine)log('W',j.score,'Text message');if(mine&&j.fix){const f=document.createElement('small');f.textContent='\n✏️ '+j.fix;mine.append(f)}
     wait.textContent=j.reply+'\n'+j.vi;if(text)$('smsText').value=''}
   catch(e){wait.textContent=e.message}
   busy=false;$('send').disabled=$('smsNew').disabled=false;
@@ -170,6 +187,30 @@ $('smsNew').onclick=newChat;$('smsTopic').onchange=newChat;
 $('send').onclick=()=>{const t=$('smsText').value.trim();if(t)message(t)};
 let ready=false;
 function prepare(){if(ready||!get('key',''))return;ready=true;$('task').click();newChat()}
+
+const GRAM=[['Tenses: Thì','Chọn thì theo thời điểm và dấu hiệu.','She has worked here since 2020.'],['To V và V-ing','Sau want, decide dùng to V; sau enjoy, avoid dùng V-ing.','We decided to wait.'],['Modal verbs: Động từ khuyết thiếu','can, may, must, should + V nguyên mẫu.','You should book early.'],['Comparisons: So sánh','-er/more … than; the -est/most; as … as.','This route is shorter than that one.'],['Passive voice: Bị động','be + V3, chia be theo thì.','The report was sent yesterday.'],['Subject–verb agreement: Hòa hợp chủ vị','Động từ theo chủ ngữ chính; each, every đi với số ít.','Each of the rooms has a view.'],['Conditionals: Câu điều kiện','Loại 1: if + hiện tại, will. Loại 2: if + quá khứ, would. Loại 3: if + had V3, would have V3.','If it rains, we will stay in.'],['Part of speech: Từ loại','Xác định vị trí cần danh, động, tính hay trạng từ.','She speaks clearly.'],['Participles: Phân từ','V-ing mang nghĩa chủ động, V3 mang nghĩa bị động.','The man waiting outside is our guide.'],['Clause: Mệnh đề','Mệnh đề quan hệ, danh từ, trạng ngữ.','The hotel where we stayed was quiet.']];
+GRAM.forEach(([t,rule_,ex],i)=>{const d=el('details',null,'msg');d.append(el('summary',(i+1)+'. '+t),el('p',rule_+'\nVD: '+ex));$('gram').append(d)});
+const art=el('a','Bài đầy đủ trên Study4 ↗');art.href='https://study4.com/posts/935/tron-bo-ngu-phap-toeic-thuong-gap-va-cach-hoc-ngu-phap-toeic-hieu-qua-nho-lau/';art.target='_blank';art.rel='noopener noreferrer';$('gram').append(art);
+
+function words(){const box=$('voc');box.textContent='';const v=get('words',[]);if(!v.length)box.append(el('p','Chưa lưu từ nào.'));
+  v.forEach(w=>{const d=el('div',w.word+' — '+w.vi+'\n'+w.example,'msg'),x=el('button','Xoá');x.onclick=()=>{put('words',get('words',[]).filter(y=>y.word!==w.word));words()};d.append(x);box.append(d)})}
+const SK={L:'#1b9e9a',R:'#e0a100',S:'#d9534f',W:'#7a6ad8'};
+function progress(){
+  const l=get('log',[]),days=[...new Set(l.map(x=>x.d))].slice(-7),ev=get('evals',{});
+  let svg='<svg viewBox="0 0 320 150" fill="currentColor" font-size="9">';
+  days.forEach((d,i)=>{Object.keys(SK).forEach((k,n)=>{const a=l.filter(x=>x.d===d&&x.s===k);if(a.length){const v=a.reduce((t,x)=>t+x.score,0)/a.length;svg+='<rect x="'+(i*45+5+n*9)+'" y="'+(130-v*1.2)+'" width="8" height="'+v*1.2+'" fill="'+SK[k]+'"/>'}});svg+='<text x="'+(i*45+8)+'" y="143">'+d.slice(5)+'</text>'});
+  $('chart').innerHTML=days.length?svg+'</svg><small><span style="color:#1b9e9a">■</span> Listening <span style="color:#e0a100">■</span> Reading <span style="color:#d9534f">■</span> Speaking <span style="color:#7a6ad8">■</span> Writing · điểm AI ước lượng /100</small>':'Chưa có dữ liệu học.';
+  $('hist').textContent='';days.reverse().forEach(d=>$('hist').append(el('div',d+'\n'+l.filter(x=>x.d===d).map(x=>'• '+x.note).join('\n')+(ev[d]?'\n\n📋 '+ev[d]:''),'msg')));
+}
+async function evaluate(d){const l=get('log',[]);if(!l.some(x=>x.d===d))throw Error('Ngày này chưa có bài học.');
+  const t=await ai(one([{text:'Daily review for '+d+'. My extra info: '+get('about','none')+'\nRecent results: '+JSON.stringify(l.slice(-40))+'\nSay what I learned, whether scores are improving, what to do next. If you need more information, ask one clear question.'}]),COACH);
+  const ev=get('evals',{});ev[d]=t;put('evals',ev);progress();return t}
+$('evalBtn').onclick=()=>run($('evalBtn'),$('evalOut'),()=>evaluate(dayKey()));
+$('about').value=get('about','');$('about').onchange=()=>put('about',$('about').value);
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;document.querySelectorAll('[data-g="'+g+'"]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pane.'+g).forEach(x=>x.classList.toggle('on',x.id===b.dataset.p));if(b.dataset.p==='prog')progress();if(b.dataset.p==='voc')words()});
+['p1','api'].forEach(p=>document.querySelector('[data-p="'+p+'"]').click());
+const past=get('log',[]).map(x=>x.d).filter(d=>d<dayKey()).pop();
+if(past&&get('key','')&&!get('evals',{})[past])evaluate(past).catch(()=>{});
 
 $('save').onclick=()=>{put('key',$('key').value.trim());put('model',$('model').value.trim()||'gemini-3.5-flash-lite');$('setOut').textContent='Đã lưu trên máy này.'};
 $('wipe').onclick=()=>{if($('wipe').dataset.sure){localStorage.clear();location.reload()}else{$('wipe').dataset.sure=1;$('wipe').textContent='Bấm lần nữa để xoá'}};
