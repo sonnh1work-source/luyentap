@@ -30,7 +30,7 @@ nav button.on{background:var(--sign);color:#fff}
 <section id="read"><button class="back">‹ Hôm nay</button><h2>Reading</h2><input id="url1" type="url" placeholder="Link bài viết (trang công khai)"><button id="rewrite">AI viết lại bản B1–B2</button><textarea id="text1" rows="10" placeholder="Hoặc dán bài đọc vào đây"></textarea><button id="make1" class="main">Tạo câu hỏi / Quiz me</button><div id="quiz1"></div></section>
 <section id="talk"><button class="back">‹ Hôm nay</button><h2>Speaking</h2><select id="topic" hidden><option>Tour: Food and markets / Ẩm thực, chợ</option><option>Tour: Coffee culture / Cà phê</option><option>Tour: Getting around / Đi lại</option><option>Tour: Daily life and family / Đời sống, gia đình</option><option>Tour: Festivals / Lễ hội</option><option>Tour: History and places / Lịch sử, địa điểm</option><option>Personal: About me / Về bản thân</option><option>Personal: Hobbies and weekends / Sở thích, cuối tuần</option><option>Personal: Work and goals / Công việc, mục tiêu</option><option>Personal: Travel memories / Kỷ niệm du lịch</option><option>Personal: Health and habits / Sức khoẻ, thói quen</option></select><button id="mic" class="main">🎤 Bắt đầu nói / Start talking</button><div id="state" class="out"></div><div id="chat"></div><small id="time"></small></section>
 <section id="toeic"><div class="tabs"><button data-g="t" data-p="p1">Study4</button><button data-g="t" data-p="p2">Email</button><button data-g="t" data-p="p3">Text message</button></div>
-<div class="pane t" id="p1"><a href="https://study4.com/" target="_blank" rel="noopener noreferrer">Mở Study4 ↗</a><input type="file" id="img" accept="image/*"><textarea id="paste" rows="5" placeholder="Hoặc dán chữ từ trang kết quả"></textarea><button id="rate" class="main">Đánh giá / Review</button><div class="out" id="rateOut"></div><div id="rateMore"></div></div>
+<div class="pane t" id="p1"><a href="https://study4.com/" target="_blank" rel="noopener noreferrer">Mở Study4 ↗</a><input id="s4" type="url" placeholder="Dán link kết quả Study4"><div id="s4list"></div><input type="file" id="img" accept="image/*"><textarea id="paste" rows="5" placeholder="Hoặc dán chữ từ trang kết quả"></textarea><button id="rate" class="main">Đánh giá / Review</button><div class="out" id="rateOut"></div><div id="rateMore"></div></div>
 <div class="pane t" id="p2"><button id="task">Đề khác / New task</button><div class="out" id="taskOut"></div><textarea id="essay" rows="8" placeholder="Write here…"></textarea><button id="grade" class="main">Chấm bài / Check</button><div class="out" id="gradeOut"></div></div>
 <div class="pane t" id="p3"><select id="smsTopic"></select><button id="smsNew">Đoạn chat mới / New chat</button><div id="sms"></div><textarea id="smsText" rows="2" placeholder="Type a message…"></textarea><button id="send" class="main">Gửi / Send</button></div>
 </section>
@@ -60,6 +60,7 @@ async function ai(contents,system,json,tools){
     body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,tools,generationConfig:json?{responseMimeType:'application/json'}:{}})});
   const d=await r.json();
   if(!r.ok)throw Error(r.status===429?'Hết lượt miễn phí, thử lại sau.':d.error?.message||'Lỗi '+r.status);
+  if(tools&&!d.candidates?.[0]?.urlContextMetadata?.urlMetadata?.some(u=>u.urlRetrievalStatus==='URL_RETRIEVAL_STATUS_SUCCESS'))throw Error('Gemini không đọc được link. Hãy copy chữ rồi dán, hoặc dùng ảnh.');
   const t=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('');
   if(!t)throw Error('AI không trả lời. Thử lại.');return t;
 }
@@ -71,34 +72,41 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 function log(skill,score,note){const l=get('log',[]);l.push({d:dayKey(),s:skill,score:Math.max(0,Math.min(100,+score||0)),note});put('log',l.slice(-500))}
 function mark(i){const d=get(dayKey(),{});d[i]=true;put(dayKey(),d);tasks()}
 function popup(title,...nodes){const p=$('pop'),x=el('button','Đóng / Close');x.onclick=()=>p.close();p.textContent='';p.append(el('h2',title),...nodes,x);p.showModal()}
-function wordList(words){return (words||[]).map(w=>{const l=el('label',null,'msg'),c=el('input');c.type='checkbox';c.checked=get('words',[]).some(v=>v.word===w.word);
-  c.onchange=()=>{const v=get('words',[]).filter(x=>x.word!==w.word);if(c.checked)v.push(w);put('words',v)};l.append(c,w.word+' — '+w.vi+'\n'+w.example);return l})}
+function wordList(words,later){return (words||[]).map(w=>{const l=el('label',null,'msg'),c=el('input');c.type='checkbox';c.checked=get('words',[]).some(v=>v.word===w.word);
+  if(!later)c.onchange=()=>{const v=get('words',[]).filter(x=>x.word!==w.word);if(c.checked)v.push(w);put('words',v)};l.append(c,w.word+' — '+w.vi+'\n'+w.example);return l})}
 const QUIZ='Make 6 multiple-choice comprehension questions in English about this material, and list 6 useful new words. Return JSON {"questions":[{"q":"","options":["","","",""],"answer":0}],"words":[{"word":"","vi":"Vietnamese meaning","example":"full English sentence"}]}';
+function render(i){
+  const box=$('quiz'+i),st=get('quiz'+i,null);box.textContent='';if(!st)return;const j=st.j;
+  j.questions.forEach((q,n)=>{const d=el('div',(n+1)+'. '+q.q,'msg');q.options.forEach((o,k)=>{const l=el('label'),r=el('input');r.type='radio';r.name='q'+i+'-'+n;r.value=k;r.checked=st.picks?.[n]===k;r.style.marginRight='8px';l.style.display='block';l.append(r,o);d.append(l)});box.append(d)});
+  const done=el('button','Done','main'),out=el('div',st.result||'','out'),next=el('button','Next: Từ mới','main');box.append(done,out);
+  next.onclick=()=>{const items=wordList(j.words,true),save=el('button','Lưu','main');
+    save.onclick=()=>{const picked=j.words.filter((w,n)=>items[n].querySelector('input').checked),v=get('words',[]).filter(x=>!picked.some(w=>w.word===x.word));put('words',v.concat(picked));$('pop').close();show('day')};
+    popup('Từ mới / New words',...items,save)};
+  if(st.result){done.disabled=true;box.append(next)}
+  const again=el('button','Làm lại / Retry');again.onclick=()=>{put('quiz'+i,{j});render(i)};box.append(again);
+  done.onclick=async()=>{
+    const picks=j.questions.map((q,n)=>box.querySelector('[name="q'+i+'-'+n+'"]:checked'));
+    if(picks.some(p=>!p)){out.textContent='Hãy trả lời hết các câu.';return}
+    done.disabled=true;let right=0;
+    const review=j.questions.map((q,n)=>{const ok=+picks[n].value===+q.answer;if(ok)right++;return (n+1)+(ok?' ✅ ':' ❌ Đáp án: '+q.options[q.answer]+' — ')+q.q}).join('\n');
+    const head=right+'/'+j.questions.length+'\n'+review,state={j,picks:picks.map(p=>+p.value),result:head};
+    put('quiz'+i,state);log('LR'[i],Math.round(right/j.questions.length*100),(i?'Reading':'Listening')+': '+right+'/'+j.questions.length+' · '+j.words.map(w=>w.word).join(', '));mark(i);
+    out.textContent=head+'\nĐang nhận xét…';done.after(out);box.append(next);
+    try{state.result=head+'\n\n'+await ai(one([{text:'Assess my comprehension from these results and give one tip:\n'+head}]),COACH);put('quiz'+i,state);out.textContent=state.result}catch(e){out.textContent=head+'\n'+e.message}
+  };
+}
 async function quiz(i,btn,material){
   const box=$('quiz'+i);btn.disabled=true;box.textContent='Đang tạo câu hỏi…';
-  try{const j=JSON.parse(await ai(one([material(),{text:QUIZ}]),COACH,true));box.textContent='';
-    j.questions.forEach((q,n)=>{const d=el('div',(n+1)+'. '+q.q,'msg');q.options.forEach((o,k)=>{const l=el('label'),r=el('input');r.type='radio';r.name='q'+i+'-'+n;r.value=k;r.style.marginRight='8px';l.style.display='block';l.append(r,o);d.append(l)});box.append(d)});
-    const done=el('button','Done','main'),out=el('div',null,'out');box.append(done,out);
-    done.onclick=async()=>{
-      const picks=j.questions.map((q,n)=>box.querySelector('[name="q'+i+'-'+n+'"]:checked'));
-      if(picks.some(p=>!p)){out.textContent='Hãy trả lời hết các câu.';return}
-      done.disabled=true;let right=0;
-      const review=j.questions.map((q,n)=>{const ok=+picks[n].value===+q.answer;if(ok)right++;return (n+1)+(ok?' ✅ ':' ❌ Đáp án: '+q.options[q.answer]+' — ')+q.q}).join('\n');
-      const score=Math.round(right/j.questions.length*100),head=right+'/'+j.questions.length+'\n'+review;
-      log('LR'[i],score,(i?'Reading':'Listening')+': '+right+'/'+j.questions.length+' · '+j.words.map(w=>w.word).join(', '));mark(i);
-      const next=el('button','Next: Từ mới','main');next.onclick=()=>popup('Từ mới / New words',...wordList(j.words));out.after(next);
-      out.textContent=head+'\nĐang nhận xét…';
-      try{out.textContent=head+'\n\n'+await ai(one([{text:'Assess my comprehension from these results and give one tip:\n'+head}]),COACH)}catch(e){out.textContent=head+'\n'+e.message}
-    };
-  }catch(e){box.textContent=e.message}
+  try{const j=JSON.parse(await ai(one([material(),{text:QUIZ}]),COACH,true));put('quiz'+i,{j});render(i)}catch(e){box.textContent=e.message}
   btn.disabled=false;
 }
 const ytId=()=>$('url0').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/)?.[1];
 function video(){const id=ytId();$('video').textContent='';if(!id)return;const f=el('iframe');f.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1';f.referrerPolicy='strict-origin-when-cross-origin';f.allow='encrypted-media';f.allowFullscreen=true;$('video').append(f)}
-['url0','url1'].forEach(k=>{$(k).value=get(k,'');$(k).oninput=()=>{put(k,$(k).value);if(k==='url0'){$('quiz0').textContent='';video()}}});video();
+['url0','url1'].forEach(k=>{$(k).value=get(k,'');$(k).oninput=()=>{put(k,$(k).value);if(k==='url0'){put('quiz0',null);render(0);video()}}});video();
+$('text1').value=get('text1','');$('text1').onchange=()=>put('text1',$('text1').value);render(0);render(1);
 $('make0').onclick=()=>quiz(0,$('make0'),()=>{const id=ytId();if(!id)throw Error('Hãy dán link YouTube.');return{fileData:{fileUri:'https://www.youtube.com/watch?v='+id}}});
 $('rewrite').onclick=async()=>{const b=$('rewrite');if(!/^https:\/\//.test($('url1').value))return;b.disabled=true;$('text1').value='Đang đọc trang…';
-  try{$('text1').value=await ai(one([{text:'Read '+$('url1').value+' and retell it in your own words as a B1-B2 English article of about 300 words. If you cannot open the page, say only that.'}]),'Plain text.',false,[{urlContext:{}}])}catch(e){$('text1').value=e.message}b.disabled=false};
+  try{$('text1').value=await ai(one([{text:'Read '+$('url1').value+' and retell it in your own words as a B1-B2 English article of about 300 words. If you cannot open the page, say only that.'}]),'Plain text.',false,[{urlContext:{}}]);put('text1',$('text1').value);put('quiz1',null);render(1)}catch(e){$('text1').value=e.message}b.disabled=false};
 $('make1').onclick=()=>quiz(1,$('make1'),()=>{const t=$('text1').value.trim();if(t.length<200)throw Error('Bài đọc quá ngắn.');return{text:t}});
 
 let history=[];
@@ -155,10 +163,16 @@ $('mic').onclick=async()=>{
 };
 
 $('rate').onclick=async()=>{const b=$('rate'),out=$('rateOut');b.disabled=true;out.textContent='Đang xử lý…';$('rateMore').textContent='';
-  try{const f=$('img').files[0],t=$('paste').value.trim(),parts=[];if(f)parts.push({inlineData:{mimeType:f.type,data:await b64(f)}});if(t)parts.push({text:t});if(!parts.length)throw Error('Hãy chọn ảnh hoặc dán chữ.');
-    const j=JSON.parse(await ai(one([...parts,{text:'This is my Study4 result. Return JSON {"advice":"level, focus, what to improve, grammar topics to study, plan to reach 900; bilingual; say if unreadable","words":[{"word":"","vi":"","example":""}]}'}]),COACH,true));
+  try{const f=$('img').files[0],t=$('paste').value.trim(),parts=[];if(f)parts.push({inlineData:{mimeType:f.type,data:await b64(f)}});if(t)parts.push({text:t});
+    const link=$('s4').value.trim(),useLink=!parts.length&&/^https:\/\/study4\.com\//.test(link);if(!parts.length&&!useLink)throw Error('Hãy dán link, chữ hoặc chọn ảnh.');
+    const prompt='This is my Study4 result. Return only JSON {"error":"set only if no scores or answers are visible","advice":"level, focus, what to improve, grammar topics to study, plan to reach 900; bilingual","words":[{"word":"","vi":"","example":""}]}';
+    const raw=await ai(one([...parts,{text:prompt+(useLink?' Page: '+link:'')}]),COACH,!useLink,useLink?[{urlContext:{}}]:undefined);
+    const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));if(j.error)throw Error('Không thấy kết quả. Hãy dán chữ hoặc chọn ảnh.');
+    if(link){put('s4links',[link,...get('s4links',[]).filter(x=>x!==link)].slice(0,10));links()}
     out.textContent=j.advice;const n=el('button','Từ mới nên học','main');n.onclick=()=>popup('Từ mới',...wordList(j.words));$('rateMore').append(n)}
   catch(e){out.textContent=e.message}b.disabled=false};
+function links(){$('s4list').textContent='';get('s4links',[]).forEach((u,i)=>{if(!u.startsWith('https://study4.com/'))return;const a=el('a','Bài đã lưu '+(i+1)+' ↗');a.href=u;a.target='_blank';a.rel='noopener noreferrer';$('s4list').append(a)})}
+links();
 $('task').onclick=()=>run($('task'),$('taskOut'),()=>ai(one([{text:'Give one new TOEIC-style email writing task.'}]),COACH));
 $('grade').onclick=()=>run($('grade'),$('gradeOut'),async()=>{if(!$('essay').value.trim())throw Error('Hãy viết bài trước.');
  const j=JSON.parse(await ai(one([{text:'Task: '+$('taskOut').textContent+'\nMy email:\n'+$('essay').value+'\nReturn JSON {"score":0-100,"feedback":"grammar and vocabulary errors, a natural rewrite, useful phrases; bilingual"}'}]),COACH,true));log('W',j.score,'Email: '+j.score+'/100');return j.score+'/100\n'+j.feedback});
@@ -188,8 +202,264 @@ $('send').onclick=()=>{const t=$('smsText').value.trim();if(t)message(t)};
 let ready=false;
 function prepare(){if(ready||!get('key',''))return;ready=true;$('task').click();newChat()}
 
-const GRAM=[['Tenses: Thì','Chọn thì theo thời điểm và dấu hiệu.','She has worked here since 2020.'],['To V và V-ing','Sau want, decide dùng to V; sau enjoy, avoid dùng V-ing.','We decided to wait.'],['Modal verbs: Động từ khuyết thiếu','can, may, must, should + V nguyên mẫu.','You should book early.'],['Comparisons: So sánh','-er/more … than; the -est/most; as … as.','This route is shorter than that one.'],['Passive voice: Bị động','be + V3, chia be theo thì.','The report was sent yesterday.'],['Subject–verb agreement: Hòa hợp chủ vị','Động từ theo chủ ngữ chính; each, every đi với số ít.','Each of the rooms has a view.'],['Conditionals: Câu điều kiện','Loại 1: if + hiện tại, will. Loại 2: if + quá khứ, would. Loại 3: if + had V3, would have V3.','If it rains, we will stay in.'],['Part of speech: Từ loại','Xác định vị trí cần danh, động, tính hay trạng từ.','She speaks clearly.'],['Participles: Phân từ','V-ing mang nghĩa chủ động, V3 mang nghĩa bị động.','The man waiting outside is our guide.'],['Clause: Mệnh đề','Mệnh đề quan hệ, danh từ, trạng ngữ.','The hotel where we stayed was quiet.']];
-GRAM.forEach(([t,rule_,ex],i)=>{const d=el('details',null,'msg');d.append(el('summary',(i+1)+'. '+t),el('p',rule_+'\nVD: '+ex));$('gram').append(d)});
+const GRAM=String.raw`Tenses: Thì
+HIỆN TẠI
+• Đơn: S + V(s/es). Thói quen, sự thật, lịch trình. Dấu hiệu: usually, every day.
+  The train leaves at 8. (Tàu chạy lúc 8 giờ.)
+• Tiếp diễn: am/is/are + V-ing. Đang diễn ra, tạm thời, kế hoạch đã sắp xếp. now, currently.
+  I am meeting a client tomorrow. (Mai tôi gặp khách.)
+• Hoàn thành: have/has + V3. Kéo dài đến nay hoặc còn liên quan hiện tại. since, for, already, yet, so far.
+  We have sold 50 tickets so far. (Đến giờ đã bán 50 vé.)
+• Hoàn thành tiếp diễn: have/has been + V-ing. Nhấn mạnh quá trình.
+  She has been working since 7. (Cô ấy làm từ 7 giờ.)
+QUÁ KHỨ
+• Đơn: V2. Việc đã kết thúc: yesterday, ago, last week.
+  He called an hour ago. (Anh ấy gọi một giờ trước.)
+• Tiếp diễn: was/were + V-ing. Đang diễn ra thì việc khác xen vào.
+  I was driving when you called. (Tôi đang lái xe khi bạn gọi.)
+• Hoàn thành: had + V3. Xảy ra trước một mốc quá khứ.
+  The bus had left before we arrived. (Xe đã đi trước khi chúng tôi đến.)
+• Hoàn thành tiếp diễn: had been + V-ing.
+  They had been waiting for an hour. (Họ đã đợi một tiếng.)
+TƯƠNG LAI
+• will + V: quyết định tức thời, dự đoán, hứa. I will help you. (Tôi sẽ giúp.)
+• be going to + V: dự định, dự đoán có căn cứ. It is going to rain. (Trời sắp mưa.)
+• will be + V-ing: đang diễn ra tại một lúc. I will be flying at noon. (Trưa tôi đang bay.)
+• will have + V3: xong trước một mốc (by). We will have finished by Friday. (Trước thứ Sáu sẽ xong.)
+• will have been + V-ing: kéo dài đến một mốc. By June, I will have been working here for a year. (Đến tháng 6 là tròn một năm.)
+NGOẠI LỆ
+• Sau when, if, as soon as, before, after, until nói về tương lai: dùng hiện tại. I will call when I arrive. (Đến nơi tôi sẽ gọi.)
+• Động từ trạng thái (know, believe, own, belong) thường không dùng tiếp diễn.
+LỖI HAY GẶP: dùng hiện tại hoàn thành với mốc đã qua: "I have met him yesterday" ✗ → "I met him yesterday" ✓.
+BÀI TẬP
+1. She ___ (live) here since 2020.
+2. When he ___ (come), we will start.
+3. By next month, they ___ (complete) the project.
+---
+1. has lived (hoặc has been living)  2. comes  3. will have completed
+===
+Động từ dạng to V và V-ing
++ to V: agree, decide, expect, hope, plan, promise, refuse, offer, afford, manage, fail, want, would like.
+  We decided to wait. (Chúng tôi quyết định đợi.)
++ V-ing: enjoy, avoid, finish, suggest, consider, mind, postpone, delay, deny, recommend, practice, keep.
+  I suggest taking a taxi. (Tôi đề nghị đi taxi.)
+• Sau giới từ dùng V-ing: interested in learning; look forward to hearing from you (to là giới từ).
+• V-ing làm chủ ngữ: Walking is healthy. (Đi bộ tốt cho sức khoẻ.)
+• O + to V: ask, tell, advise, allow, remind, encourage. She told me to sit. (Cô ấy bảo tôi ngồi.)
+• O + V nguyên mẫu: make, let. Let me help. Bị động: be made to V.
+• help (O) + V hoặc to V.
+• see/hear/watch + O + V (cả hành động) hoặc V-ing (đang diễn ra).
+ĐỔI NGHĨA
+• remember/forget + to V: việc cần làm; + V-ing: việc đã làm.
+• stop to V: dừng để làm; stop V-ing: ngừng làm.
+• try to V: cố gắng; try V-ing: thử.
+• regret to V: tiếc phải báo; regret V-ing: hối hận đã làm.
+• need V-ing = need to be V3: The car needs washing.
+DÙNG ĐƯỢC CẢ HAI, nghĩa gần như nhau: like, love, hate, prefer, begin, start, continue.
+LỖI HAY GẶP: used to + V (từng làm) khác be/get used to + V-ing (quen với).
+BÀI TẬP
+1. He avoided ___ (answer).
+2. I look forward to ___ (meet) you.
+3. Don't forget ___ (lock) the door tonight.
+---
+1. answering  2. meeting  3. to lock
+===
+Modal verbs: Động từ khuyết thiếu
+Công thức: S + modal + V nguyên mẫu (không thêm s, không có to; ngoại lệ: ought to, have to).
+• can: khả năng, xin phép. could: khả năng quá khứ, đề nghị lịch sự.
+  Could you help me? (Bạn giúp tôi được không?)
+• may: xin phép trang trọng, có thể. might: khả năng, thường thấp hơn.
+• must: bắt buộc, suy luận chắc chắn. You must be tired. (Chắc bạn mệt.)
+• have to: bắt buộc, thường do quy định bên ngoài.
+• should / ought to: lời khuyên. had better: nên, nếu không sẽ có hậu quả.
+• will / would: ý muốn, đề nghị. shall: gợi ý (Shall we go?).
+PHÂN BIỆT
+• mustn't = cấm; don't have to = không cần.
+• Một lần làm được trong quá khứ: was able to / managed to (không dùng could ở câu khẳng định).
+MODAL + HAVE + V3 (nói về quá khứ)
+• should have V3: lẽ ra nên. I should have called. (Lẽ ra tôi nên gọi.)
+• must have V3: hẳn đã. can't have V3: không thể đã.
+• may/might have V3: có lẽ đã. could have V3: đã có thể (nhưng không).
+• needn't have V3: đã làm dù không cần; didn't need to V: không cần làm.
+LỖI HAY GẶP: "must to go", "can able to" ✗.
+BÀI TẬP
+1. The ground is wet. It ___ have rained.
+2. Entry is free. You ___ pay.
+3. You ___ smoke here; it is forbidden.
+---
+1. must  2. don't have to  3. mustn't
+===
+Comparisons: Cấu trúc so sánh
+• Bằng: as + adj/adv + as. Phủ định: not as/so … as.
+  This bag is as light as that one. (Túi này nhẹ bằng túi kia.)
+• Hơn: adj-er + than / more + adj dài + than.
+  Hue is quieter than Hanoi. (Huế yên tĩnh hơn Hà Nội.)
+• Nhất: the + adj-est / the most + adj.
+  It is the most popular tour. (Đó là tour được ưa chuộng nhất.)
+CHÍNH TẢ: big → bigger; busy → busier; nice → nicer.
+Tính từ 2 âm tiết tận cùng -y, -er, -ow, -le thường thêm -er: simpler, narrower.
+BẤT QUY TẮC: good/well-better-best; bad/badly-worse-worst; far-farther/further-farthest/furthest; little-less-least; many/much-more-most.
+MỞ RỘNG
+• Nhấn mạnh so sánh hơn: much, far, a lot, even, slightly (không dùng very).
+• by far + the nhất: by far the best.
+• Càng… càng: The sooner, the better. (Càng sớm càng tốt.)
+• Trong hai: the cheaper of the two.
+• Gấp lần: twice as many guests as last year. (Khách gấp đôi năm ngoái.)
+• superior/inferior/senior/junior/prefer + to (không dùng than).
+• the same as, similar to, different from.
+• Danh từ: more/fewer/less … than (fewer + đếm được, less + không đếm được).
+LỖI HAY GẶP: "more cheaper" ✗.
+BÀI TẬP
+1. This month's sales are ___ (high) than last month's.
+2. She is senior ___ me.
+3. There are ___ (few/less) cars today.
+---
+1. higher  2. to  3. fewer
+===
+Passive voice: Câu bị động
+Công thức: S + be + V3 (+ by O). Dùng khi người làm không quan trọng hoặc không rõ.
+• Hiện tại đơn: am/is/are V3. Tiếp diễn: am/is/are being V3. Hoàn thành: have/has been V3.
+• Quá khứ đơn: was/were V3. Tiếp diễn: was/were being V3. Hoàn thành: had been V3.
+• Tương lai: will be V3; will have been V3; am/is/are going to be V3.
+• Modal: modal + be V3; modal + have been V3.
+Ví dụ:
+  The room is cleaned daily. (Phòng được dọn hằng ngày.)
+  The road is being repaired. (Đường đang được sửa.)
+  Your order has been shipped. (Đơn hàng đã được gửi.)
+CẤU TRÚC KHÁC
+• Hai tân ngữ: I was given a map. / A map was given to me.
+• He is said to be rich. / It is said that he is rich. Việc xảy ra trước: is said to have V3.
+• have something done: I had my car repaired. (Tôi mang xe đi sửa.)
+• get + V3: got lost, got paid.
+• Giới từ riêng: interested in, satisfied with, known for (vì), known as (là), known to (ai), made of (giữ chất liệu), made from (đổi chất liệu).
+LƯU Ý: nội động từ không có bị động: happen, occur, arrive, rise. "It was happened" ✗.
+BÀI TẬP
+1. The report must ___ (submit) today.
+2. A new hotel ___ (build) at the moment.
+3. The accident ___ (happen) last night.
+---
+1. be submitted  2. is being built  3. happened
+===
+Subject–verb agreement: Hòa hợp chủ vị
+• Chủ ngữ số ít + V số ít; số nhiều + V số nhiều. Bỏ qua cụm giới từ chen giữa: The price of the tickets is high.
+SỐ ÍT
+• each, every, everyone, someone, nobody, each of + N số nhiều (thường dùng số ít).
+• one of + N số nhiều: One of my friends is a guide.
+• the number of + N số nhiều. • V-ing hoặc mệnh đề làm chủ ngữ.
+• Khoảng tiền, thời gian, khoảng cách coi là một khối: Ten dollars is enough.
+• Không đếm được: information, equipment, furniture, advice, luggage.
+• news, mathematics. • many a + N số ít.
+SỐ NHIỀU
+• a number of + N số nhiều. • people, police. • A and B (trừ khi là một món: bread and butter is…).
+THEO DANH TỪ GẦN NHẤT
+• either … or, neither … nor, not only … but also.
+  Neither the manager nor the staff are here. (Quản lý và nhân viên đều vắng.)
+• There is/are theo danh từ đứng sau.
+THEO DANH TỪ ĐẦU
+• as well as, along with, together with: The guide, along with the guests, is waiting.
+THEO DANH TỪ SAU OF
+• some/all/most/half/percentage of: Half of the work is done. Half of the seats are empty.
+MỆNH ĐỀ QUAN HỆ
+• one of the people who are…; the only one of the people who is…
+BÀI TẬP
+1. A number of guests ___ (be) late.
+2. The equipment ___ (need) repair.
+3. Either you or he ___ (have) to stay.
+---
+1. are  2. needs  3. has
+===
+Conditional sentences: Câu điều kiện
+• Loại 0 (sự thật): If + hiện tại, hiện tại.
+  If you heat ice, it melts. (Đun đá thì đá tan.)
+• Loại 1 (có thể xảy ra): If + hiện tại, will/can/may + V.
+  If it rains, we will stay in. (Nếu mưa, ta ở trong.)
+• Loại 2 (trái hiện tại): If + quá khứ, would/could + V. Trang trọng dùng were cho mọi ngôi.
+  If I were you, I would accept. (Là bạn, tôi sẽ nhận.)
+• Loại 3 (trái quá khứ): If + had V3, would/could have V3.
+  If we had left earlier, we would have caught the train. (Đi sớm hơn thì đã kịp tàu.)
+• Hỗn hợp: If + had V3, would + V (điều kiện quá khứ, kết quả hiện tại).
+  If I had slept, I would not be tired now. (Nếu đã ngủ thì giờ không mệt.)
+ĐẢO NGỮ (bỏ if)
+• Should you need help, call me. (Loại 1)
+• Were I you, … / Were he to resign, … (Loại 2)
+• Had I known, … (Loại 3)
+TỪ THAY THẾ: unless (= if … not), provided that, as long as, otherwise.
+LƯU Ý: thường không dùng will/would ngay sau if, trừ khi đề nghị lịch sự: If you would follow me…
+BÀI TẬP
+1. If she ___ (call), I will tell you.
+2. If I ___ (have) time now, I would join.
+3. ___ I known, I would have helped.
+---
+1. calls  2. had  3. Had
+===
+Part of speech: Từ loại
+DANH TỪ: sau mạo từ, tính từ, sở hữu, giới từ; làm chủ ngữ, tân ngữ. Đuôi: -tion, -ment, -ness, -ity, -ance, -ence, -er.
+  We need your approval. (Cần bạn phê duyệt.)
+TÍNH TỪ: trước danh từ, sau be/seem/become/look/feel/remain. Đuôi: -ful, -ive, -able, -al, -ous, -ic, -less.
+  The view is beautiful. (Cảnh đẹp.)
+TRẠNG TỪ: bổ nghĩa động từ, tính từ, trạng từ, cả câu. Thường đuôi -ly.
+  Sales rose sharply. (Doanh số tăng mạnh.)
+ĐỘNG TỪ: sau chủ ngữ, modal, to. Đuôi: -ize, -ify, -en, -ate.
+KHÁC: đại từ, giới từ, liên từ, thán từ, từ hạn định.
+DỄ NHẦM
+• -ly nhưng là tính từ: friendly, costly, timely, likely.
+• -al nhưng là danh từ: proposal, approval, arrival.
+• hard (chăm, mạnh) / hardly (hầu như không); late (muộn) / lately (gần đây).
+• economic (thuộc kinh tế) / economical (tiết kiệm).
+• considerable (đáng kể) / considerate (chu đáo).
+BÀI TẬP
+1. Please read the contract ___ (careful).
+2. We await your ___ (decide).
+3. The staff are very ___ (help).
+---
+1. carefully  2. decision  3. helpful
+===
+Participles: Phân từ
+• V-ing: chủ động, đang diễn ra, gây cảm giác. V3: bị động, đã xong, nhận cảm giác.
+  The tour was exciting; we were excited. (Tour thú vị; chúng tôi hào hứng.)
+• Rút gọn mệnh đề quan hệ:
+  The man standing there is our guide. (= who is standing)
+  The photos taken yesterday are great. (= which were taken)
+• Rút gọn mệnh đề trạng ngữ (CHỈ khi cùng chủ ngữ):
+  Arriving early, we found a seat. (Đến sớm nên chúng tôi có chỗ.)
+  Built in 1900, the house is now a museum. (Xây năm 1900, nay là bảo tàng.)
+  Having finished the report, she went home. (Làm xong báo cáo, cô ấy về.)
+• Sau liên từ: while waiting, before leaving, once opened, unless otherwise stated, as scheduled, as requested.
+LỖI HAY GẶP: chủ ngữ không khớp. "Walking home, the rain started" ✗ → "Walking home, I got caught in the rain" ✓.
+BÀI TẬP
+1. The ___ (attach) file contains the schedule.
+2. Anyone ___ (want) to join should register.
+3. I am ___ (interest) in this job.
+---
+1. attached  2. wanting  3. interested
+===
+Clause: Mệnh đề
+• Mệnh đề độc lập đứng một mình được; mệnh đề phụ thì không.
+• Nối hai mệnh đề độc lập: and, but, or, so, yet, hoặc dấu chấm phẩy.
+MỆNH ĐỀ QUAN HỆ
+• who (người), whom (người, tân ngữ), which (vật), that (người/vật), whose (sở hữu), where, when, why.
+  The hotel where we stayed was quiet. (Khách sạn chúng tôi ở yên tĩnh.)
+• Không xác định (có dấu phẩy): không dùng that. Hue, which I love, is calm.
+• Sau giới từ dùng whom/which: the person to whom I spoke.
+• Có thể bỏ đại từ làm tân ngữ trong mệnh đề xác định: the book (that) I bought.
+MỆNH ĐỀ DANH TỪ: that, whether, if, what, where, how.
+  I don't know whether he is free. (Không biết anh ấy rảnh không.)
+  What you said is true. (Điều bạn nói là đúng.)
+• Trật tự câu trần thuật: Do you know where the station is?
+MỆNH ĐỀ TRẠNG NGỮ
+• Thời gian: when, while, before, after, until, as soon as.
+• Lý do: because, since, as (+ mệnh đề); because of, due to (+ danh từ).
+• Nhượng bộ: although, even though (+ mệnh đề); despite, in spite of (+ danh từ/V-ing).
+• Mục đích: so that. Kết quả: so + adj + that; such + (a) + adj + N + that.
+• Đối lập: while, whereas.
+LỖI HAY GẶP: "Although … but" ✗; "despite of" ✗.
+BÀI TẬP
+1. The woman ___ car was stolen called the police.
+2. ___ the rain, we went out.
+3. It was ___ a good film that I saw it twice.
+---
+1. whose  2. Despite (In spite of)  3. such`;
+GRAM.split('\n===\n').forEach((x,i)=>{const [body,ans]=x.split('\n---\n'),[title,...rest]=body.split('\n'),d=el('details',null,'msg'),a=el('details');a.append(el('summary','Đáp án'),el('p',ans));d.append(el('summary',(i+1)+'. '+title),el('div',rest.join('\n')),a);$('gram').append(d)});
 const art=el('a','Bài đầy đủ trên Study4 ↗');art.href='https://study4.com/posts/935/tron-bo-ngu-phap-toeic-thuong-gap-va-cach-hoc-ngu-phap-toeic-hieu-qua-nho-lau/';art.target='_blank';art.rel='noopener noreferrer';$('gram').append(art);
 
 function words(){const box=$('voc');box.textContent='';const v=get('words',[]);if(!v.length)box.append(el('p','Chưa lưu từ nào.'));
