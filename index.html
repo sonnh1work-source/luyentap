@@ -80,7 +80,10 @@ function render(i){
   j.questions.forEach((q,n)=>{const d=el('div',(n+1)+'. '+q.q,'msg');q.options.forEach((o,k)=>{const l=el('label'),r=el('input');r.type='radio';r.name='q'+i+'-'+n;r.value=k;r.checked=st.picks?.[n]===k;r.style.marginRight='8px';l.style.display='block';l.append(r,o);d.append(l)});box.append(d)});
   const done=el('button','Done','main'),out=el('div',st.result||'','out'),next=el('button','Next: Từ mới','main');box.append(done,out);
   next.onclick=()=>{const items=wordList(j.words,true),save=el('button','Lưu','main');
-    save.onclick=()=>{const picked=j.words.filter((w,n)=>items[n].querySelector('input').checked),v=get('words',[]).filter(x=>!picked.some(w=>w.word===x.word));put('words',v.concat(picked));$('pop').close();show('day')};
+    save.onclick=()=>{const picked=j.words.filter((w,n)=>items[n].querySelector('input').checked),v=get('words',[]).filter(x=>!picked.some(w=>w.word===x.word));put('words',v.concat(picked));
+      const st=get('quiz'+i),body=[$('url'+i).value,i?$('text1').value:'',...j.questions.map((q,n)=>(n+1)+'. '+q.q+'\n'+q.options.map((o,k)=>(st.picks[n]===k?'● ':'○ ')+o).join('\n')),st.result,'Từ mới:\n'+j.words.map(w=>w.word+' — '+w.vi+'\n'+w.example).join('\n')].filter(Boolean).join('\n\n');
+      if(!archive(i?'read':'listen',body))return;
+      $('url'+i).value='';put('url'+i,'');put('quiz'+i,null);if(i){$('text1').value='';put('text1','')}else video();render(i);$('pop').close();show('day')};
     popup('Từ mới / New words',...items,save)};
   if(st.result){done.disabled=true;box.append(next)}
   const again=el('button','Làm lại / Retry');again.onclick=()=>{put('quiz'+i,{j});render(i)};box.append(again);
@@ -151,7 +154,8 @@ function finish(){
   ['Quá khó','Hơi khó','Vừa sức','Dễ'].forEach(x=>sel.append(el('option',x)));note.placeholder='Bạn muốn điều chỉnh gì?';
   popup('Bạn thấy bài nói thế nào?',sel,note,ok,out);
   ok.onclick=async()=>{ok.disabled=true;put('pref',sel.value+'. '+note.value);out.textContent='Đang chấm…';
-    try{const j=JSON.parse(await ai(one([{text:'My spoken sentences:\n'+said.join('\n')+'\nSelf-rating: '+get('pref')+'. Return JSON {"score":0-100,"feedback":"bilingual, short"}'}]),COACH,true));log('S',j.score,'Speaking: '+j.feedback);out.textContent=j.score+'/100\n'+j.feedback}catch(e){out.textContent=e.message;ok.disabled=false}};
+    try{const j=JSON.parse(await ai(one([{text:'My spoken sentences:\n'+said.join('\n')+'\nSelf-rating: '+get('pref')+'. Return JSON {"score":0-100,"feedback":"bilingual, short"}'}]),COACH,true));log('S',j.score,'Speaking: '+j.feedback);out.textContent=j.score+'/100\n'+j.feedback;
+      const sv=el('button','Lưu','main');out.after(sv);sv.onclick=()=>{if(!archive('talk',$('chat').innerText.replaceAll('🔊 Nghe / Play','')+'\n\n'+out.textContent))return;history=[];$('chat').textContent='';$('pop').close();show('day')}}catch(e){out.textContent=e.message;ok.disabled=false}};
 }
 $('mic').onclick=async()=>{
   if(live){finish();return}
@@ -162,20 +166,21 @@ $('mic').onclick=async()=>{
   $('mic').disabled=false;
 };
 
-$('rate').onclick=async()=>{const b=$('rate'),out=$('rateOut');b.disabled=true;out.textContent='Đang xử lý…';$('rateMore').textContent='';
+let lastWords=[];
+$('rate').onclick=async()=>{$('saveS4').hidden=true;const b=$('rate'),out=$('rateOut');b.disabled=true;out.textContent='Đang xử lý…';$('rateMore').textContent='';
   try{const f=$('img').files[0],t=$('paste').value.trim(),parts=[];if(f)parts.push({inlineData:{mimeType:f.type,data:await b64(f)}});if(t)parts.push({text:t});
     const link=$('s4').value.trim(),useLink=!parts.length&&/^https:\/\/study4\.com\//.test(link);if(!parts.length&&!useLink)throw Error('Hãy dán link, chữ hoặc chọn ảnh.');
     const prompt='This is my Study4 result. Return only JSON {"error":"set only if no scores or answers are visible","advice":"level, focus, what to improve, grammar topics to study, plan to reach 900; bilingual","words":[{"word":"","vi":"","example":""}]}';
     const raw=await ai(one([...parts,{text:prompt+(useLink?' Page: '+link:'')}]),COACH,!useLink,useLink?[{urlContext:{}}]:undefined);
     const j=JSON.parse(raw.slice(raw.indexOf('{'),raw.lastIndexOf('}')+1));if(j.error)throw Error('Không thấy kết quả. Hãy dán chữ hoặc chọn ảnh.');
     if(link){put('s4links',[link,...get('s4links',[]).filter(x=>x!==link)].slice(0,10));links()}
-    out.textContent=j.advice;const n=el('button','Từ mới nên học','main');n.onclick=()=>popup('Từ mới',...wordList(j.words));$('rateMore').append(n)}
+    out.textContent=j.advice;lastWords=j.words||[];$('saveS4').hidden=false;const n=el('button','Từ mới nên học','main');n.onclick=()=>popup('Từ mới',...wordList(j.words));$('rateMore').append(n)}
   catch(e){out.textContent=e.message}b.disabled=false};
 function links(){$('s4list').textContent='';get('s4links',[]).forEach((u,i)=>{if(!u.startsWith('https://study4.com/'))return;const a=el('a','Bài đã lưu '+(i+1)+' ↗');a.href=u;a.target='_blank';a.rel='noopener noreferrer';$('s4list').append(a)})}
 links();
 $('task').onclick=()=>run($('task'),$('taskOut'),()=>ai(one([{text:'Give one new TOEIC-style email writing task.'}]),COACH));
 $('grade').onclick=()=>run($('grade'),$('gradeOut'),async()=>{if(!$('essay').value.trim())throw Error('Hãy viết bài trước.');
- const j=JSON.parse(await ai(one([{text:'Task: '+$('taskOut').textContent+'\nMy email:\n'+$('essay').value+'\nReturn JSON {"score":0-100,"feedback":"grammar and vocabulary errors, a natural rewrite, useful phrases; bilingual"}'}]),COACH,true));log('W',j.score,'Email: '+j.score+'/100');return j.score+'/100\n'+j.feedback});
+ const j=JSON.parse(await ai(one([{text:'Task: '+$('taskOut').textContent+'\nMy email:\n'+$('essay').value+'\nReturn JSON {"score":0-100,"feedback":"grammar and vocabulary errors, a natural rewrite, useful phrases; bilingual"}'}]),COACH,true));log('W',j.score,'Email: '+j.score+'/100');$('saveMail').hidden=false;return j.score+'/100\n'+j.feedback});
 const NAMES=['Listening · 10 phút','Reading · B1–B2','Speaking · 15 phút'],PAGES=['listen','read','talk'];
 function tasks(){
   const k=dayKey(),done=get(k,{}),box=$('tasks');box.textContent='';
@@ -481,6 +486,17 @@ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const g=b.datase
 ['p1','api'].forEach(p=>document.querySelector('[data-p="'+p+'"]').click());
 const past=get('log',[]).map(x=>x.d).filter(d=>d<dayKey()).pop();
 if(past&&get('key','')&&!get('evals',{})[past])evaluate(past).catch(()=>{});
+
+const KINDS=['listen','read','talk','p1','p2','p3'];
+function past_(k){const box=$('old-'+k),all=get('old-'+k,[]);$('no-'+k).textContent='Bài '+(all.length+1);box.textContent='';if(all.length)box.append(el('h2','Bài đã lưu'));
+  [...all].reverse().forEach(x=>{const d=el('details',null,'msg');d.append(el('summary','Bài '+x.n+' · '+x.d),el('div',x.body));box.append(d)})}
+function archive(k,body){const all=get('old-'+k,[]),n=all.length+1;all.push({n,d:dayKey(),body});put('old-'+k,all);
+  if(get('old-'+k,[]).length!==n){alert('Không lưu được, bộ nhớ app có thể đã đầy.');return false}past_(k);return true}
+KINDS.forEach(k=>{const no=el('h2'),box=el('div'),back=$(k).querySelector('.back');no.id='no-'+k;box.id='old-'+k;back?back.after(no):$(k).prepend(no);$(k).append(box);past_(k)});
+const saveBtn=(id,after,label,fn)=>{const b=el('button',label,'main');b.id=id;after.after(b);b.onclick=fn;return b};
+saveBtn('saveMail',$('gradeOut'),'Lưu',()=>{if(!archive('p2','Đề: '+$('taskOut').textContent+'\n\nBài viết:\n'+$('essay').value+'\n\n'+$('gradeOut').textContent))return;$('essay').value=$('gradeOut').textContent='';$('saveMail').hidden=true;$('task').click();show('toeic')}).hidden=true;
+saveBtn('saveS4',$('rateMore'),'Lưu',()=>{if(!archive('p1',[$('s4').value,$('paste').value,$('rateOut').textContent,lastWords.map(w=>w.word+' — '+w.vi+'\n'+w.example).join('\n')].filter(Boolean).join('\n\n')))return;$('s4').value=$('paste').value=$('img').value=$('rateOut').textContent=$('rateMore').textContent='';$('saveS4').hidden=true;show('toeic')}).hidden=true;
+saveBtn('saveSms',$('send'),'Lưu đoạn chat',()=>{if(busy||!sms.length||!archive('p3',$('sms').innerText))return;newChat();show('toeic')});
 
 $('save').onclick=()=>{put('key',$('key').value.trim());put('model',$('model').value.trim()||'gemini-3.5-flash-lite');$('setOut').textContent='Đã lưu trên máy này.'};
 $('wipe').onclick=()=>{if($('wipe').dataset.sure){localStorage.clear();location.reload()}else{$('wipe').dataset.sure=1;$('wipe').textContent='Bấm lần nữa để xoá'}};
